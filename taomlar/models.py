@@ -1,8 +1,8 @@
 from django.db import models
 
 class Food(models.Model):
-    name = models.CharField(max_length=100)  # AI class
-    title = models.CharField(max_length=150) # chiroyli
+    name = models.CharField(max_length=100)
+    title = models.CharField(max_length=150)
     price = models.IntegerField()
     description = models.TextField(blank=True)
     image = models.ImageField(upload_to="foods/", blank=True)

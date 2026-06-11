@@ -15,38 +15,25 @@ from datetime import datetime
 def generate_pdf(cart_list, total, pdf_path):
     pdf = FPDF()
     pdf.add_page()
-
-
     pdf.set_font("Arial", "B", 20)
-    pdf.set_text_color(44, 62, 80)  # To'q ko'k rang
+    pdf.set_text_color(44, 62, 80)
     pdf.cell(0, 15, "RESTO-BAR CHECK", ln=1, align="C")
-
-
     pdf.set_font("Arial", "I", 10)
     pdf.set_text_color(127, 140, 141)
     current_time = datetime.now().strftime("%d.%m.%Y %H:%M")
     pdf.cell(0, 5, f"Sana: {current_time}", ln=1, align="C")
     pdf.ln(10)
-
-
-    pdf.set_fill_color(52, 152, 219)  # Moviy rang
-    pdf.set_text_color(255, 255, 255)  # Oq yozuv
+    pdf.set_fill_color(52, 152, 219)
+    pdf.set_text_color(255, 255, 255)  # Oq
     pdf.set_font("Arial", "B", 11)
-
-
     pdf.cell(100, 10, " Taom nomi", border=0, ln=0, fill=True)
     pdf.cell(30, 10, "Soni", border=0, ln=0, align="C", fill=True)
     pdf.cell(60, 10, "Summa (so'm) ", border=0, ln=1, align="R", fill=True)
-
-
     pdf.set_text_color(0, 0, 0)
     pdf.set_font("Arial", size=10)
-
     fill = False
     for item in cart_list:
-
         pdf.set_fill_color(245, 245, 245)
-
         pdf.cell(100, 10, f" {item['food'].title}", border="B", ln=0, fill=fill)
         pdf.cell(30, 10, f"{item['count']}", border="B", ln=0, align="C", fill=fill)
         pdf.cell(60, 10, f"{item['subtotal']:,} ", border="B", ln=1, align="R", fill=fill)
@@ -169,7 +156,6 @@ def create_list(request):
         images = request.FILES.getlist("images")
         files_to_process = []
 
-        # Kamera rasm
         if camera_image:
             try:
                 format, imgstr = camera_image.split(';base64,')
@@ -179,43 +165,31 @@ def create_list(request):
             except Exception:
                 context["error"] = "Kamera rasmni olishda xatolik yuz berdi."
                 return render(request, "create_list.html", context)
-
-        # Fayl rasm
         for img in images:
             if not is_valid_image(img):
-                continue  # noto'g'ri fayllar e'tiborsiz
+                continue
             files_to_process.append(img)
-
         if not files_to_process:
             context["error"] = "Hech qanday rasm yuklanmadi yoki noto‘g‘ri fayl tanlandi!"
             return render(request, "create_list.html", context)
-
-        # Har bir rasmni AI orqali aniqlash
         for image in files_to_process:
             path = os.path.join(settings.MEDIA_ROOT, image.name)
             with open(path, "wb+") as f:
                 for chunk in image.chunks():
                     f.write(chunk)
-
             try:
                 detected = detect_food(path)
             except Exception:
                 detected = []
-
             if detected:
                 food_name = detected[0].strip().lower()
                 food = Food.objects.filter(name=food_name).first()
                 if food:
                     cart[food_name] = cart.get(food_name, 0) + 1
-
             if os.path.exists(path):
                 os.remove(path)
-
-        # Session saqlash
         request.session["cart"] = cart
         request.session.modified = True
-
-    # Cart ni tayyorlash
     cart_list = []
     total = 0
     for name, count in cart.items():
@@ -233,7 +207,6 @@ def create_list(request):
     context["total"] = total
     context["processed_count"] = sum(item["count"] for item in cart_list)
 
-    # PDF yaratish
     if cart_list:
         pdf_filename = f"chek_{request.session.session_key[-8:] if request.session.session_key else 'temp'}.pdf"
         pdf_path = os.path.join(settings.MEDIA_ROOT, pdf_filename)
